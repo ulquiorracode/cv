@@ -1,0 +1,83 @@
+name: Build & Deploy CV
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "cv-pages-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate, Lint & Compile PDFs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Liberation & DejaVu Cyrillic/Latin fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-liberation2 fonts-dejavu-core
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Typst
+        uses: typst-community/setup-typst@v4
+
+      - name: Lint Python generator with Ruff
+        uses: astral-sh/ruff-action@v3
+
+      - name: Run schema self-tests & Markdown sync check
+        run: |
+          python scripts/build.py --test
+          python scripts/build.py --check
+
+      - name: Build static web CV & compile ATS PDFs (EN + RU)
+        run: |
+          python scripts/build.py
+          test -s site/index.html
+          test -s site/Egor_Bobrovskikh_CV_EN.pdf
+          test -s site/Egor_Bobrovskikh_CV_RU.pdf
+
+      - name: Lint generated Markdown files
+        uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          globs: "*.md"
+
+      - name: Upload compiled PDFs & site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cv-bundle
+          path: site/
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
