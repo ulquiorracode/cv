@@ -16,10 +16,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
-
-import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "cv.toml"
@@ -76,9 +75,7 @@ def load_and_validate(path: Path = DATA_PATH) -> dict[str, Any]:
                 raise ValueError(f"Missing or empty {lang}.{key}")
         for proj in sec["projects"]:
             if not str(proj.get("url", "")).startswith("https://"):
-                raise ValueError(
-                    f"Project URL must start with https:// in {lang}: {proj}"
-                )
+                raise ValueError(f"Project URL must start with https:// in {lang}: {proj}")
 
     return data
 
@@ -167,9 +164,7 @@ def render_markdown(data: dict[str, Any], lang: str) -> str:
 
     lines.extend([f"## {h['education']}", ""])
     for edu in cv["education"]:
-        lines.append(
-            f"- **{edu['institution']}** — {edu['degree']} (*{edu['period']}*)"
-        )
+        lines.append(f"- **{edu['institution']}** — {edu['degree']} (*{edu['period']}*)")
     lines.append("")
 
     lines.extend(
@@ -200,8 +195,7 @@ def _render_lang_html_pane(data: dict[str, Any], lang: str) -> str:
     active_cls = "lang-pane active" if lang == "en" else "lang-pane"
 
     skills_html = "".join(
-        f'<div class="skill-row"><span class="skill-cat">{_esc(s["category"])}:</span> '
-        f"<span>{_esc(s['items'])}</span></div>"
+        f'<div class="skill-row"><span class="skill-cat">{_esc(s["category"])}:</span> <span>{_esc(s["items"])}</span></div>'
         for s in cv["skills"]
     )
 
@@ -478,9 +472,7 @@ def compile_pdfs(data: dict[str, Any], typst_bin: str | None) -> None:
     """Compile EN and RU ATS PDFs into `site/` using Typst."""
     resolved = typst_bin or shutil.which("typst")
     if not resolved:
-        raise FileNotFoundError(
-            "Typst binary not found in PATH (pass --typst-bin or --skip-pdf)"
-        )
+        raise FileNotFoundError("Typst binary not found in PATH (pass --typst-bin or --skip-pdf)")
     SITE_DIR.mkdir(parents=True, exist_ok=True)
     for lang, out_key in (("en", "pdf_en"), ("ru", "pdf_ru")):
         out_path = SITE_DIR / data["meta"][out_key]
@@ -548,20 +540,11 @@ def main() -> int:
     md_ru = render_markdown(data, "ru")
 
     if args.check:
-        current_en = (
-            README_EN_PATH.read_text(encoding="utf-8")
-            if README_EN_PATH.exists()
-            else ""
-        )
-        current_ru = (
-            README_RU_PATH.read_text(encoding="utf-8")
-            if README_RU_PATH.exists()
-            else ""
-        )
+        current_en = README_EN_PATH.read_text(encoding="utf-8") if README_EN_PATH.exists() else ""
+        current_ru = README_RU_PATH.read_text(encoding="utf-8") if README_RU_PATH.exists() else ""
         if current_en != md_en or current_ru != md_ru:
             print(
-                "FAIL: README.md or CV_RU.md is out of sync with data/cv.toml. "
-                "Run `python scripts/build.py`.",
+                "FAIL: README.md or CV_RU.md is out of sync with data/cv.toml. Run `python scripts/build.py`.",
                 file=sys.stderr,
             )
             return 1
@@ -571,17 +554,12 @@ def main() -> int:
     README_EN_PATH.write_text(md_en, encoding="utf-8", newline="\n")
     README_RU_PATH.write_text(md_ru, encoding="utf-8", newline="\n")
     SITE_DIR.mkdir(parents=True, exist_ok=True)
-    (SITE_DIR / "index.html").write_text(
-        render_html(data), encoding="utf-8", newline="\n"
-    )
+    (SITE_DIR / "index.html").write_text(render_html(data), encoding="utf-8", newline="\n")
 
     if not args.skip_pdf:
         compile_pdfs(data, args.typst_bin)
 
-    print(
-        "Built README.md, CV_RU.md, site/index.html"
-        + ("" if args.skip_pdf else ", and PDFs.")
-    )
+    print("Built README.md, CV_RU.md, site/index.html" + ("" if args.skip_pdf else ", and PDFs."))
     return 0
 
 
