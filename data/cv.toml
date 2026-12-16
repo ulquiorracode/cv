@@ -14,8 +14,7 @@ github_url = "https://github.com/ulquiorracode"
 site_url = "https://ulquiorracode.github.io/cv/"
 repo_url = "https://github.com/ulquiorracode/cv"
 photo_path = "assets/photo.jpg"
-pdf_styled = "Bobrovskikh_Egor_CV_Styled.pdf"
-pdf_plain = "Bobrovskikh_Egor_CV_GOST_Plain.pdf"
+pdf_gost = "Bobrovskikh_Egor_CV_GOST.pdf"
 
 [[skills]]
 category = "Языки программирования"

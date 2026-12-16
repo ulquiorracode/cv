@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Single-source SFedU / GOST Combined CV builder and validator (pure Python 3.12+ stdlib).
+"""Single-source strict GOST / SFedU Combined CV builder and validator (pure Python 3.12+ stdlib).
 
 Reads `data/cv.toml` and deterministically generates:
 - `README.md` (GitHub showcase matching the combined university rubric)
-- `site/index.html` (Static GitHub Pages CV with Styled / Plain GOST toggle and 35/15/15/10mm print CSS)
+- `site/index.html` (Static GitHub Pages GOST CV with 35/15/15/10mm print CSS)
 - `site/photo.jpg` (Portrait copied from `assets/photo.jpg`)
-- `site/Bobrovskikh_Egor_CV_Styled.pdf` & `site/Bobrovskikh_Egor_CV_GOST_Plain.pdf` (Typst PDFs)
+- `site/Bobrovskikh_Egor_CV_GOST.pdf` (Strict GOST Typst PDF)
 """
 
 from __future__ import annotations
@@ -39,8 +39,7 @@ REQUIRED_META_KEYS = (
     "site_url",
     "repo_url",
     "photo_path",
-    "pdf_styled",
-    "pdf_plain",
+    "pdf_gost",
 )
 REQUIRED_SECTIONS = ("skills", "experience", "portfolio", "education", "additional")
 
@@ -85,21 +84,18 @@ def _esc(val: str) -> str:
 def render_markdown(data: dict[str, Any]) -> str:
     """Render clean, markdownlint-compliant Combined CV showcase for README.md."""
     meta = data["meta"]
-    pdf_styled_url = f"{meta['site_url']}{meta['pdf_styled']}"
-    pdf_plain_url = f"{meta['site_url']}{meta['pdf_plain']}"
+    pdf_gost_url = f"{meta['site_url']}{meta['pdf_gost']}"
 
     lines: list[str] = [
         f"# {meta['full_name']}",
         "",
-        f"> **{meta['resume_type']}** · {meta['specialization']}",
+        f"> **{meta['resume_type']} (ГОСТ)** · {meta['specialization']}",
         "",
         (
-            f"[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-0d5c8c?logo=github)]"
+            f"[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-111827?logo=github)]"
             f"({meta['site_url']}) "
-            f"[![PDF Styled](https://img.shields.io/badge/PDF-Styled_(ЮФУ)-0a3d5c?logo=adobeacrobatreader)]"
-            f"({pdf_styled_url}) "
-            f"[![PDF GOST Plain](https://img.shields.io/badge/PDF-ГОСТ_Plain-334155?logo=adobeacrobatreader)]"
-            f"({pdf_plain_url}) "
+            f"[![PDF ГОСТ](https://img.shields.io/badge/PDF-ГОСТ_Р_7.0.97-334155?logo=adobeacrobatreader)]"
+            f"({pdf_gost_url}) "
             f"[![CI]({meta['repo_url']}/actions/workflows/ci.yml/badge.svg)]"
             f"({meta['repo_url']}/actions/workflows/ci.yml)"
         ),
@@ -152,7 +148,7 @@ def render_markdown(data: dict[str, Any]) -> str:
 
 
 def render_html(data: dict[str, Any]) -> str:
-    """Render static HTML5/CSS3 CV matching SFedU Styled & Plain GOST 1:1 with exact print margins."""
+    """Render static HTML5/CSS3 strict GOST CV (Times New Roman, B&W, 35/15/15/10mm)."""
     meta = data["meta"]
 
     skills_li = "".join(f"<li><strong>{_esc(s['category'])}:</strong> {_esc(s['items'])}</li>" for s in data["skills"])
@@ -177,11 +173,11 @@ def render_html(data: dict[str, Any]) -> str:
     add_li = "".join(f"<li>{_esc(a['text'])}</li>" for a in data["additional"])
 
     return f"""<!DOCTYPE html>
-<html lang="ru" data-mode="styled">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{_esc(meta["full_name"])} — {_esc(meta["resume_type"])}</title>
+  <title>{_esc(meta["full_name"])} — {_esc(meta["resume_type"])} (ГОСТ)</title>
   <style>
     @page {{
       size: A4;
@@ -191,62 +187,55 @@ def render_html(data: dict[str, Any]) -> str:
     body {{
       margin: 0;
       padding: 18px 14px 40px;
-      background: #edf2f7;
-      font-family: "Segoe UI", system-ui, -apple-system, "Liberation Sans", sans-serif;
-      font-size: 10.5pt;
-      line-height: 1.42;
-      color: #1c1c1c;
+      background: #e5e7eb;
+      font-family: "Times New Roman", "Liberation Serif", Times, serif;
+      font-size: 11pt;
+      line-height: 1.38;
+      color: #000000;
     }}
     .toolbar {{
       max-width: 210mm;
       margin: 0 auto 12px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      justify-content: flex-end;
+      gap: 6px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }}
-    .btn-group {{ display: flex; flex-wrap: wrap; gap: 6px; }}
     button, .btn {{
       background: #ffffff;
-      color: #0a3d5c;
-      border: 1px solid #c5d9e8;
-      border-radius: 6px;
+      color: #111827;
+      border: 1px solid #9ca3af;
+      border-radius: 5px;
       padding: 6px 12px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
     }}
-    button:hover, .btn:hover {{ background: #e6f0f7; }}
-    button.active {{ background: #0d5c8c; color: #ffffff; border-color: #0d5c8c; }}
-
+    button:hover, .btn:hover {{ background: #f3f4f6; }}
     .sheet {{
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
       background: #ffffff;
       padding: 15mm 15mm 10mm 35mm;
-      box-shadow: 0 8px 28px rgba(10, 61, 92, 0.14);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
     }}
-
-    /* Styled Mode (SFedU blue template) */
     .doc-header {{
       display: flex;
+      justify-content: space-between;
       align-items: flex-start;
       gap: 6mm;
-      padding: 0 0 4mm 2mm;
-      margin-bottom: 3.5mm;
-      border-bottom: 2px solid #0d5c8c;
+      margin-bottom: 3mm;
     }}
+    .head-main {{ flex: 1; min-width: 0; }}
     .photo-wrap {{
       flex-shrink: 0;
-      width: 28mm;
-      height: 28mm;
-      border-radius: 50%;
+      width: 26mm;
+      height: 35mm;
+      border: 1px solid #000000;
       overflow: hidden;
-      border: 2px solid #0d5c8c;
-      box-shadow: 0 2px 8px rgba(13, 92, 140, 0.15);
     }}
     .photo {{
       width: 100%;
@@ -254,92 +243,37 @@ def render_html(data: dict[str, Any]) -> str:
       object-fit: cover;
       object-position: center 12%;
     }}
-    .head-main {{ flex: 1; min-width: 0; }}
-    .resume-type {{
-      font-size: 8pt;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #5a7a8f;
-      margin-bottom: 1mm;
-    }}
     .name {{
-      font-size: 15pt;
+      font-size: 14pt;
       font-weight: 700;
-      color: #0a3d5c;
       line-height: 1.2;
       margin-bottom: 2mm;
     }}
-    .field {{ margin: 0.16em 0; font-size: 9.8pt; }}
-    .field .label {{ font-weight: 600; color: #0d5c8c; }}
+    .field {{ margin: 0.16em 0; font-size: 10.5pt; }}
+    .field .label {{ font-weight: 700; }}
     .contacts {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.5mm 4.5mm;
-      margin: 2.5mm 0 0;
-      padding: 2mm 0 0;
-      border-top: 1px solid #e2ecf3;
-      font-size: 9.2pt;
-      list-style: none;
+      margin: 0.3em 0 0;
+      padding-left: 1.35em;
+      font-size: 10pt;
+      list-style-position: outside;
     }}
-    .contacts li::before {{ content: "•"; color: #0d5c8c; margin-right: 0.35em; }}
+    .contacts li {{ margin: 0.1em 0; }}
     .content {{ padding-left: 2mm; }}
     .content h3 {{
-      font-size: 9.8pt;
-      font-weight: 600;
-      color: #0d5c8c;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin: 0.85em 0 0.35em;
-      padding-bottom: 0.2em;
-      border-bottom: 1px solid #c5d9e8;
-    }}
-    .content a, .contacts a {{ color: #0d5c8c; text-decoration: none; }}
-    .content a:hover, .contacts a:hover {{ text-decoration: underline; }}
-    .content strong {{ color: #0a3d5c; }}
-    .content ul {{ margin: 0.3em 0 0.5em; padding-left: 1.3em; list-style-position: outside; }}
-    .content ul ul {{ margin-top: 0.15em; padding-left: 1.2em; }}
-    .content li {{ margin: 0.18em 0; font-size: 9.5pt; }}
-    .content li::marker {{ color: #0d5c8c; }}
-
-    /* Plain GOST Mode (Times New Roman, B&W, 30x40mm top-right photo) */
-    [data-mode="plain"] body {{
-      font-family: "Times New Roman", "Liberation Serif", Times, serif;
-      color: #000000;
-    }}
-    [data-mode="plain"] .doc-header {{
-      flex-direction: row-reverse;
-      border-bottom: none;
-      padding-bottom: 1mm;
-      margin-bottom: 2mm;
-    }}
-    [data-mode="plain"] .photo-wrap {{
-      width: 26mm;
-      height: 35mm;
-      border-radius: 0;
-      border: 1px solid #000000;
-      box-shadow: none;
-    }}
-    [data-mode="plain"] .resume-type {{ display: none; }}
-    [data-mode="plain"] .name {{ font-size: 14pt; color: #000000; }}
-    [data-mode="plain"] .field .label,
-    [data-mode="plain"] .content strong,
-    [data-mode="plain"] .content a,
-    [data-mode="plain"] .contacts a,
-    [data-mode="plain"] .content li::marker,
-    [data-mode="plain"] .contacts li::before {{ color: #000000; }}
-    [data-mode="plain"] .contacts {{ border-top: none; padding-top: 0; }}
-    [data-mode="plain"] .content h3 {{
-      color: #000000;
       font-size: 11pt;
       font-weight: 700;
-      border-bottom: none;
+      text-transform: uppercase;
       letter-spacing: 0.02em;
+      margin: 0.85em 0 0.35em;
     }}
-    [data-mode="plain"] .content li {{ text-align: justify; }}
-
+    .content a, .contacts a {{ color: #000000; text-decoration: none; }}
+    .content a:hover, .contacts a:hover {{ text-decoration: underline; }}
+    .content ul {{ margin: 0.3em 0 0.5em; padding-left: 1.35em; list-style-position: outside; }}
+    .content ul ul {{ margin-top: 0.15em; padding-left: 1.2em; }}
+    .content li {{ margin: 0.18em 0; font-size: 10pt; text-align: justify; }}
     @media (max-width: 820px) {{
       .sheet {{ width: 100%; min-height: auto; padding: 18px; }}
-      .doc-header {{ flex-direction: column; }}
+      .doc-header {{ flex-direction: column-reverse; }}
     }}
     @media print {{
       body {{ background: #ffffff; padding: 0; }}
@@ -350,25 +284,14 @@ def render_html(data: dict[str, Any]) -> str:
 </head>
 <body>
   <nav class="toolbar" aria-label="Управление резюме">
-    <div class="btn-group">
-      <button type="button" id="btn-styled" class="active" onclick="setMode('styled')">Styled (ЮФУ)</button>
-      <button type="button" id="btn-plain" onclick="setMode('plain')">ГОСТ (Plain ч/б)</button>
-    </div>
-    <div class="btn-group">
-      <a class="btn" href="./{_esc(meta["pdf_styled"])}" download>PDF (Styled)</a>
-      <a class="btn" href="./{_esc(meta["pdf_plain"])}" download>PDF (ГОСТ Plain)</a>
-      <button type="button" onclick="window.print()">Печать</button>
-      <a class="btn" href="{_esc(meta["repo_url"])}" target="_blank" rel="noopener">GitHub Repo</a>
-    </div>
+    <a class="btn" href="./{_esc(meta["pdf_gost"])}" download>Скачать PDF (ГОСТ)</a>
+    <button type="button" onclick="window.print()">Печать</button>
+    <a class="btn" href="{_esc(meta["repo_url"])}" target="_blank" rel="noopener">GitHub Repo</a>
   </nav>
 
   <div class="sheet">
     <header class="doc-header">
-      <div class="photo-wrap">
-        <img class="photo" src="./photo.jpg" alt="{_esc(meta["full_name"])}">
-      </div>
       <div class="head-main">
-        <div class="resume-type">{_esc(meta["resume_type"])}</div>
         <div class="name">{_esc(meta["full_name"])}</div>
         <div class="field"><span class="label">Специализация:</span> {_esc(meta["specialization"])}</div>
         <div class="field"><span class="label">Предпочтения по работе:</span> {_esc(meta["work_preferences"])}</div>
@@ -379,6 +302,9 @@ def render_html(data: dict[str, Any]) -> str:
           <li>GitHub: <a href="{_esc(meta["github_url"])}"
             target="_blank" rel="noopener">github.com/{_esc(meta["github"])}</a></li>
         </ul>
+      </div>
+      <div class="photo-wrap">
+        <img class="photo" src="./photo.jpg" alt="{_esc(meta["full_name"])}">
       </div>
     </header>
 
@@ -399,40 +325,22 @@ def render_html(data: dict[str, Any]) -> str:
       <ul>{add_li}</ul>
     </main>
   </div>
-
-  <script>
-    function setMode(mode) {{
-      document.documentElement.dataset.mode = mode;
-      document.getElementById('btn-styled').classList.toggle('active', mode === 'styled');
-      document.getElementById('btn-plain').classList.toggle('active', mode === 'plain');
-    }}
-  </script>
 </body>
 </html>
 """
 
 
-def compile_pdfs(data: dict[str, Any], typst_bin: str | None) -> None:
-    """Compile Styled and Plain GOST PDFs into `site/` using Typst."""
+def compile_pdf(data: dict[str, Any], typst_bin: str | None) -> None:
+    """Compile strict GOST PDF into `site/` using Typst."""
     resolved = typst_bin or shutil.which("typst")
     if not resolved:
         raise FileNotFoundError("Typst binary not found in PATH (pass --typst-bin or --skip-pdf)")
     SITE_DIR.mkdir(parents=True, exist_ok=True)
-    for style_name, out_key in (("styled", "pdf_styled"), ("plain", "pdf_plain")):
-        out_path = SITE_DIR / data["meta"][out_key]
-        subprocess.run(
-            [
-                resolved,
-                "compile",
-                str(TEMPLATE_PATH),
-                str(out_path),
-                "--root",
-                str(ROOT),
-                "--input",
-                f"style={style_name}",
-            ],
-            check=True,
-        )
+    out_path = SITE_DIR / data["meta"]["pdf_gost"]
+    subprocess.run(
+        [resolved, "compile", str(TEMPLATE_PATH), str(out_path), "--root", str(ROOT)],
+        check=True,
+    )
 
 
 def run_self_tests() -> None:
@@ -446,13 +354,12 @@ def run_self_tests() -> None:
     assert "Медицинская страховка: полис ОМС" in md
     assert "МБОУ лицей №4" in md
     assert "InterSim" in md and "IPAtlas" in md
-    assert data["meta"]["pdf_styled"] in web_html
-    assert data["meta"]["pdf_plain"] in web_html
+    assert data["meta"]["pdf_gost"] in web_html
     assert "margin: 15mm 15mm 10mm 35mm;" in web_html
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build and validate SFedU / GOST CV artifacts.")
+    parser = argparse.ArgumentParser(description="Build and validate GOST CV artifacts.")
     parser.add_argument(
         "--check",
         action="store_true",
@@ -485,9 +392,9 @@ def main() -> int:
     (SITE_DIR / "index.html").write_text(render_html(data), encoding="utf-8", newline="\n")
 
     if not args.skip_pdf:
-        compile_pdfs(data, args.typst_bin)
+        compile_pdf(data, args.typst_bin)
 
-    print("Built README.md, site/index.html, site/photo.jpg" + ("" if args.skip_pdf else ", and PDFs."))
+    print("Built README.md, site/index.html, site/photo.jpg" + ("" if args.skip_pdf else ", and PDF."))
     return 0
 
 

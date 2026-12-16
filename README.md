@@ -1,8 +1,8 @@
 # Бобровских Егор Дмитриевич
 
-> **Комбинированное резюме** · Инженер-программист (Rust / C# .NET 10, Backend & Systems)
+> **Комбинированное резюме (ГОСТ)** · Инженер-программист (Rust / C# .NET 10, Backend & Systems)
 
-[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-0d5c8c?logo=github)](https://ulquiorracode.github.io/cv/) [![PDF Styled](https://img.shields.io/badge/PDF-Styled_(ЮФУ)-0a3d5c?logo=adobeacrobatreader)](https://ulquiorracode.github.io/cv/Bobrovskikh_Egor_CV_Styled.pdf) [![PDF GOST Plain](https://img.shields.io/badge/PDF-ГОСТ_Plain-334155?logo=adobeacrobatreader)](https://ulquiorracode.github.io/cv/Bobrovskikh_Egor_CV_GOST_Plain.pdf) [![CI](https://github.com/ulquiorracode/cv/actions/workflows/ci.yml/badge.svg)](https://github.com/ulquiorracode/cv/actions/workflows/ci.yml)
+[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-111827?logo=github)](https://ulquiorracode.github.io/cv/) [![PDF ГОСТ](https://img.shields.io/badge/PDF-ГОСТ_Р_7.0.97-334155?logo=adobeacrobatreader)](https://ulquiorracode.github.io/cv/Bobrovskikh_Egor_CV_GOST.pdf) [![CI](https://github.com/ulquiorracode/cv/actions/workflows/ci.yml/badge.svg)](https://github.com/ulquiorracode/cv/actions/workflows/ci.yml)
 
 - **Специализация:** Инженер-программист (Rust / C# .NET 10, Backend & Systems)
 - **Предпочтения по работе:** полная занятость; удалённо по РФ (МСК, UTC+3, предпочтительно) или гибрид / офис
