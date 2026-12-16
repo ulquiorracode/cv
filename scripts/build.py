@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Single-source CV builder and validator (pure Python 3.11+ stdlib).
+"""Single-source SFedU / GOST Combined CV builder and validator (pure Python 3.12+ stdlib).
 
 Reads `data/cv.toml` and deterministically generates:
-- `README.md` (English showcase with live Web & PDF badges)
-- `CV_RU.md` (Russian Markdown version)
-- `site/index.html` (Bilingual EN/RU static web CV with theme toggle and print CSS)
-- `site/Egor_Bobrovskikh_CV_EN.pdf` & `site/Egor_Bobrovskikh_CV_RU.pdf` (when Typst is available)
+- `README.md` (GitHub showcase matching the combined university rubric)
+- `site/index.html` (Static GitHub Pages CV with Styled / Plain GOST toggle and 35/15/15/10mm print CSS)
+- `site/photo.jpg` (Portrait copied from `assets/photo.jpg`)
+- `site/Bobrovskikh_Egor_CV_Styled.pdf` & `site/Bobrovskikh_Egor_CV_GOST_Plain.pdf` (Typst PDFs)
 """
 
 from __future__ import annotations
@@ -23,40 +23,31 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "cv.toml"
 TEMPLATE_PATH = ROOT / "templates" / "cv.typ"
-README_EN_PATH = ROOT / "README.md"
-README_RU_PATH = ROOT / "CV_RU.md"
+README_PATH = ROOT / "README.md"
 SITE_DIR = ROOT / "site"
 
 REQUIRED_META_KEYS = (
-    "github",
-    "github_url",
+    "resume_type",
+    "full_name",
+    "specialization",
+    "work_preferences",
     "email",
     "telegram",
     "telegram_url",
+    "github",
+    "github_url",
     "site_url",
     "repo_url",
-    "pdf_en",
-    "pdf_ru",
+    "photo_path",
+    "pdf_styled",
+    "pdf_plain",
 )
-REQUIRED_LANG_KEYS = (
-    "lang_code",
-    "name",
-    "title",
-    "location",
-    "summary",
-    "headings",
-    "skills",
-    "experience",
-    "projects",
-    "education",
-    "languages_inline",
-)
+REQUIRED_SECTIONS = ("skills", "experience", "portfolio", "education", "additional")
 
 
 def load_and_validate(path: Path = DATA_PATH) -> dict[str, Any]:
     """Load `cv.toml` and enforce strict structural invariants."""
-    raw = path.read_bytes()
-    data = tomllib.loads(raw.decode("utf-8"))
+    data = tomllib.loads(path.read_bytes().decode("utf-8"))
 
     meta = data.get("meta")
     if not isinstance(meta, dict):
@@ -66,121 +57,24 @@ def load_and_validate(path: Path = DATA_PATH) -> dict[str, Any]:
         if not isinstance(val, str) or not val.strip():
             raise ValueError(f"Missing or empty meta.{key}")
 
-    for lang in ("en", "ru"):
-        sec = data.get(lang)
-        if not isinstance(sec, dict):
-            raise TypeError(f"Missing [{lang}] table in cv.toml")
-        for key in REQUIRED_LANG_KEYS:
-            if key not in sec or not sec[key]:
-                raise ValueError(f"Missing or empty {lang}.{key}")
-        for proj in sec["projects"]:
-            if not str(proj.get("url", "")).startswith("https://"):
-                raise ValueError(f"Project URL must start with https:// in {lang}: {proj}")
+    photo_file = ROOT / meta["photo_path"]
+    if not photo_file.is_file():
+        raise FileNotFoundError(f"Portrait photo not found: {photo_file}")
+
+    for section in REQUIRED_SECTIONS:
+        items = data.get(section)
+        if not isinstance(items, list) or not items:
+            raise ValueError(f"Missing or empty [[{section}]] section in cv.toml")
+
+    for proj in data["portfolio"]:
+        if not str(proj.get("url", "")).startswith("https://"):
+            raise ValueError(f"Portfolio URL must start with https://: {proj}")
 
     return data
 
 
-def render_markdown(data: dict[str, Any], lang: str) -> str:
-    """Render clean, markdownlint-compliant CV document for `lang`."""
-    meta = data["meta"]
-    cv = data[lang]
-    h = cv["headings"]
-
-    pdf_en_url = f"{meta['site_url']}{meta['pdf_en']}"
-    pdf_ru_url = f"{meta['site_url']}{meta['pdf_ru']}"
-
-    lines: list[str] = [
-        f"# {cv['name']}",
-        "",
-        f"> **{cv['title']}**",
-        "",
-        (
-            f"[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-0f172a?logo=github)]"
-            f"({meta['site_url']}) "
-            f"[![PDF EN](https://img.shields.io/badge/PDF-English_CV-1d4ed8?logo=adobeacrobatreader)]"
-            f"({pdf_en_url}) "
-            f"[![PDF RU](https://img.shields.io/badge/PDF-Русское_Резюме-2563eb?logo=adobeacrobatreader)]"
-            f"({pdf_ru_url}) "
-            f"[![CI]({meta['repo_url']}/actions/workflows/ci.yml/badge.svg)]"
-            f"({meta['repo_url']}/actions/workflows/ci.yml)"
-        ),
-        "",
-    ]
-
-    switch_line = (
-        "**Language:** English | [Русская версия (CV_RU.md)](CV_RU.md)"
-        if lang == "en"
-        else "**Язык:** [English version (README.md)](README.md) | Русский"
-    )
-    lines.extend(
-        [
-            switch_line,
-            "",
-            (
-                f"- **Location:** {cv['location']}\n"
-                f"- **Contacts:** [{meta['email']}](mailto:{meta['email']}) · "
-                f"[Telegram ({meta['telegram']})]({meta['telegram_url']}) · "
-                f"[github.com/{meta['github']}]({meta['github_url']})"
-            ),
-            "",
-            cv["summary"],
-            "",
-            f"## {h['skills']}",
-            "",
-        ]
-    )
-
-    for s in cv["skills"]:
-        lines.append(f"- **{s['category']}:** {s['items']}")
-    lines.append("")
-
-    lines.extend([f"## {h['experience']}", ""])
-    for exp in cv["experience"]:
-        lines.extend(
-            [
-                f"### {exp['role']} — {exp['company']}",
-                "",
-                f"*{exp['period']} · {exp['location']}* | **Stack:** `{exp['stack']}`",
-                "",
-            ]
-        )
-        for bullet in exp["bullets"]:
-            lines.append(f"- {_md_safe(bullet)}")
-        lines.append("")
-
-    lines.extend([f"## {h['projects']}", ""])
-    for proj in cv["projects"]:
-        lines.extend(
-            [
-                f"### [{proj['name']}]({proj['url']})",
-                "",
-                f"**Stack:** `{proj['stack']}`",
-                "",
-            ]
-        )
-        for bullet in proj["bullets"]:
-            lines.append(f"- {_md_safe(bullet)}")
-        lines.append("")
-
-    lines.extend([f"## {h['education']}", ""])
-    for edu in cv["education"]:
-        lines.append(f"- **{edu['institution']}** — {edu['degree']} (*{edu['period']}*)")
-    lines.append("")
-
-    lines.extend(
-        [
-            f"## {h['languages']}",
-            "",
-            f"- {cv['languages_inline']['text']}",
-            "",
-        ]
-    )
-
-    return "\n".join(lines)
-
-
 def _md_safe(text: str) -> str:
-    """Wrap angle-bracket Rust generic expressions in backticks to avoid MD033 inline-HTML."""
+    """Wrap angle-bracket Rust generics in backticks to satisfy markdownlint MD033."""
     return re.sub(r"([A-Za-z0-9_:]+<[^>`]+>)", r"`\1`", text)
 
 
@@ -188,279 +82,329 @@ def _esc(val: str) -> str:
     return html.escape(val, quote=True)
 
 
-def _render_lang_html_pane(data: dict[str, Any], lang: str) -> str:
+def render_markdown(data: dict[str, Any]) -> str:
+    """Render clean, markdownlint-compliant Combined CV showcase for README.md."""
     meta = data["meta"]
-    cv = data[lang]
-    h = cv["headings"]
-    active_cls = "lang-pane active" if lang == "en" else "lang-pane"
+    pdf_styled_url = f"{meta['site_url']}{meta['pdf_styled']}"
+    pdf_plain_url = f"{meta['site_url']}{meta['pdf_plain']}"
 
-    skills_html = "".join(
-        f'<div class="skill-row"><span class="skill-cat">{_esc(s["category"])}:</span> <span>{_esc(s["items"])}</span></div>'
-        for s in cv["skills"]
-    )
+    lines: list[str] = [
+        f"# {meta['full_name']}",
+        "",
+        f"> **{meta['resume_type']}** · {meta['specialization']}",
+        "",
+        (
+            f"[![Web CV](https://img.shields.io/badge/Web_CV-GitHub_Pages-0d5c8c?logo=github)]"
+            f"({meta['site_url']}) "
+            f"[![PDF Styled](https://img.shields.io/badge/PDF-Styled_(ЮФУ)-0a3d5c?logo=adobeacrobatreader)]"
+            f"({pdf_styled_url}) "
+            f"[![PDF GOST Plain](https://img.shields.io/badge/PDF-ГОСТ_Plain-334155?logo=adobeacrobatreader)]"
+            f"({pdf_plain_url}) "
+            f"[![CI]({meta['repo_url']}/actions/workflows/ci.yml/badge.svg)]"
+            f"({meta['repo_url']}/actions/workflows/ci.yml)"
+        ),
+        "",
+        f"- **Специализация:** {meta['specialization']}",
+        f"- **Предпочтения по работе:** {meta['work_preferences']}",
+        (
+            f"- **Контакты:** Почта: [{meta['email']}](mailto:{meta['email']}) · "
+            f"Telegram: [{meta['telegram']}]({meta['telegram_url']}) · "
+            f"GitHub: [github.com/{meta['github']}]({meta['github_url']})"
+        ),
+        "",
+        "## Ключевые компетенции",
+        "",
+    ]
 
-    exp_blocks: list[str] = []
-    for exp in cv["experience"]:
-        bullets = "".join(f"<li>{_esc(b)}</li>" for b in exp["bullets"])
-        exp_blocks.append(
-            f'<article class="entry">'
-            f'<div class="entry-head">'
-            f'<div><h3>{_esc(exp["role"])} <span class="at">— {_esc(exp["company"])}</span></h3></div>'
-            f'<div class="meta">{_esc(exp["period"])} · {_esc(exp["location"])}</div>'
-            f"</div>"
-            f'<div class="stack">Stack: {_esc(exp["stack"])}</div>'
-            f"<ul>{bullets}</ul>"
-            f"</article>"
+    for s in data["skills"]:
+        lines.append(f"- **{s['category']}:** {_md_safe(s['items'])}")
+    lines.extend(["", "## Опыт работы", ""])
+
+    for exp in data["experience"]:
+        lines.extend(
+            [
+                f"- **{exp['period']} | {exp['organization']}** — {exp['role']}",
+                f"  - *Стек:* `{exp['stack']}`",
+                f"  - *Результат:* {_md_safe(exp['result'])}",
+            ]
         )
+    lines.extend(["", "## Портфолио", ""])
 
-    proj_blocks: list[str] = []
-    for proj in cv["projects"]:
-        bullets = "".join(f"<li>{_esc(b)}</li>" for b in proj["bullets"])
-        short_url = proj["url"].replace("https://", "")
-        proj_blocks.append(
-            f'<article class="entry">'
-            f'<div class="entry-head">'
-            f'<div><h3><a href="{_esc(proj["url"])}" target="_blank" rel="noopener">'
-            f'{_esc(proj["name"])}</a> <span class="url-hint">({_esc(short_url)})</span></h3></div>'
-            f'<div class="meta">{_esc(proj["stack"])}</div>'
-            f"</div>"
-            f"<ul>{bullets}</ul>"
-            f"</article>"
+    for proj in data["portfolio"]:
+        lines.extend(
+            [
+                f"- **{proj['name']}** — [код на GitHub]({proj['url']})",
+                f"  - *Стек:* `{proj['stack']}`",
+                f"  - *Описание:* {_md_safe(proj['description'])}",
+            ]
         )
+    lines.extend(["", "## Образование", ""])
 
-    edu_blocks = "".join(
-        f'<div class="entry-head edu-row">'
-        f"<div><strong>{_esc(edu['institution'])}</strong> — {_esc(edu['degree'])}</div>"
-        f'<div class="meta">{_esc(edu["period"])}</div>'
-        f"</div>"
-        for edu in cv["education"]
-    )
+    for edu in data["education"]:
+        lines.append(f"- **{edu['period']}** | {edu['details']}")
+    lines.extend(["", "## Дополнительно", ""])
 
-    return f"""
-    <main class="{active_cls}" id="pane-{lang}" lang="{_esc(cv["lang_code"])}">
-      <header class="cv-header">
-        <div>
-          <h1>{_esc(cv["name"])}</h1>
-          <p class="subtitle">{_esc(cv["title"])}</p>
-        </div>
-        <div class="contacts">
-          <div>{_esc(cv["location"])}</div>
-          <div>
-            <a href="mailto:{_esc(meta["email"])}">{_esc(meta["email"])}</a> ·
-            <a href="{_esc(meta["telegram_url"])}" target="_blank" rel="noopener">t.me/awpusssy</a>
-          </div>
-          <div>
-            <a href="{_esc(meta["github_url"])}" target="_blank" rel="noopener">github.com/{_esc(meta["github"])}</a> ·
-            <a href="{_esc(meta["repo_url"])}" target="_blank" rel="noopener">github.com/{_esc(meta["github"])}/cv</a>
-          </div>
-        </div>
-      </header>
+    for add in data["additional"]:
+        lines.append(f"- {add['text']}")
+    lines.append("")
 
-      <p class="summary">{_esc(cv["summary"])}</p>
-
-      <section>
-        <h2>{_esc(h["skills"])}</h2>
-        <div class="skills-grid">{skills_html}</div>
-      </section>
-
-      <section>
-        <h2>{_esc(h["experience"])}</h2>
-        {"".join(exp_blocks)}
-      </section>
-
-      <section>
-        <h2>{_esc(h["projects"])}</h2>
-        {"".join(proj_blocks)}
-      </section>
-
-      <section>
-        <h2>{_esc(h["education"])}</h2>
-        {edu_blocks}
-      </section>
-
-      <section>
-        <h2>{_esc(h["languages"])}</h2>
-        <p class="langs">{_esc(cv["languages_inline"]["text"])}</p>
-      </section>
-    </main>
-    """
+    return "\n".join(lines)
 
 
 def render_html(data: dict[str, Any]) -> str:
-    """Render zero-dependency static HTML5/CSS3 CV page with EN/RU, theme, and @media print."""
+    """Render static HTML5/CSS3 CV matching SFedU Styled & Plain GOST 1:1 with exact print margins."""
     meta = data["meta"]
-    pane_en = _render_lang_html_pane(data, "en")
-    pane_ru = _render_lang_html_pane(data, "ru")
+
+    skills_li = "".join(f"<li><strong>{_esc(s['category'])}:</strong> {_esc(s['items'])}</li>" for s in data["skills"])
+    exp_li = "".join(
+        f"<li><strong>{_esc(e['period'])} | {_esc(e['organization'])}</strong> — {_esc(e['role'])}"
+        f"<ul>"
+        f"<li><em>Стек:</em> {_esc(e['stack'])}</li>"
+        f"<li><em>Результат:</em> {_esc(e['result'])}</li>"
+        f"</ul></li>"
+        for e in data["experience"]
+    )
+    portfolio_li = "".join(
+        f"<li><strong>{_esc(p['name'])}</strong> — "
+        f'<a href="{_esc(p["url"])}" target="_blank" rel="noopener">код на GitHub</a>'
+        f"<ul>"
+        f"<li><em>Стек:</em> {_esc(p['stack'])}</li>"
+        f"<li><em>Описание:</em> {_esc(p['description'])}</li>"
+        f"</ul></li>"
+        for p in data["portfolio"]
+    )
+    edu_li = "".join(f"<li><strong>{_esc(e['period'])}</strong> | {_esc(e['details'])}</li>" for e in data["education"])
+    add_li = "".join(f"<li>{_esc(a['text'])}</li>" for a in data["additional"])
 
     return f"""<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="ru" data-mode="styled">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Egor Bobrovskikh — Systems &amp; Low-Level Rust Engineer CV</title>
-  <meta name="description" content="{_esc(data["en"]["summary"])}">
+  <title>{_esc(meta["full_name"])} — {_esc(meta["resume_type"])}</title>
   <style>
-    :root {{
-      --bg: #0b0f19;
-      --card: #111827;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #1e293b;
-      --accent: #60a5fa;
-      --btn-bg: #1e293b;
-      --btn-hover: #334155;
+    @page {{
+      size: A4;
+      margin: 15mm 15mm 10mm 35mm;
     }}
-    [data-theme="light"] {{
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #cbd5e1;
-      --accent: #1d4ed8;
-      --btn-bg: #e2e8f0;
-      --btn-hover: #cbd5e1;
-    }}
-    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    * {{ box-sizing: border-box; }}
     body {{
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
-      line-height: 1.5;
-      padding: 1.5rem 1rem 3rem;
-      font-size: 14.5px;
+      margin: 0;
+      padding: 18px 14px 40px;
+      background: #edf2f7;
+      font-family: "Segoe UI", system-ui, -apple-system, "Liberation Sans", sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.42;
+      color: #1c1c1c;
     }}
-    a {{ color: var(--accent); text-decoration: none; }}
-    a:hover {{ text-decoration: underline; }}
     .toolbar {{
-      max-width: 900px;
-      margin: 0 auto 1rem;
+      max-width: 210mm;
+      margin: 0 auto 12px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5rem;
+      gap: 8px;
     }}
-    .btn-group {{ display: flex; flex-wrap: wrap; gap: 0.45rem; }}
+    .btn-group {{ display: flex; flex-wrap: wrap; gap: 6px; }}
     button, .btn {{
-      background: var(--btn-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #0a3d5c;
+      border: 1px solid #c5d9e8;
       border-radius: 6px;
-      padding: 0.38rem 0.75rem;
+      padding: 6px 12px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
       text-decoration: none;
     }}
-    button:hover, .btn:hover {{ background: var(--btn-hover); text-decoration: none; }}
-    button.active {{ border-color: var(--accent); color: var(--accent); }}
+    button:hover, .btn:hover {{ background: #e6f0f7; }}
+    button.active {{ background: #0d5c8c; color: #ffffff; border-color: #0d5c8c; }}
+
     .sheet {{
-      max-width: 900px;
+      width: 210mm;
+      min-height: 297mm;
       margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 2.1rem 2.3rem;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      background: #ffffff;
+      padding: 15mm 15mm 10mm 35mm;
+      box-shadow: 0 8px 28px rgba(10, 61, 92, 0.14);
     }}
-    .lang-pane {{ display: none; }}
-    .lang-pane.active {{ display: block; }}
-    .cv-header {{
+
+    /* Styled Mode (SFedU blue template) */
+    .doc-header {{
       display: flex;
-      justify-content: space-between;
       align-items: flex-start;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 0.75rem;
+      gap: 6mm;
+      padding: 0 0 4mm 2mm;
+      margin-bottom: 3.5mm;
+      border-bottom: 2px solid #0d5c8c;
     }}
-    h1 {{ font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.2; }}
-    .subtitle {{ color: var(--muted); font-weight: 600; font-size: 0.98rem; margin-top: 0.2rem; }}
-    .contacts {{ text-align: right; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }}
-    .summary {{ margin: 0.65rem 0 1.1rem; color: var(--text); font-size: 0.94rem; }}
-    section {{ margin-top: 1.05rem; }}
-    h2 {{
-      font-size: 0.85rem;
+    .photo-wrap {{
+      flex-shrink: 0;
+      width: 28mm;
+      height: 28mm;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid #0d5c8c;
+      box-shadow: 0 2px 8px rgba(13, 92, 140, 0.15);
+    }}
+    .photo {{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 12%;
+    }}
+    .head-main {{ flex: 1; min-width: 0; }}
+    .resume-type {{
+      font-size: 8pt;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.22rem;
-      margin-bottom: 0.55rem;
+      letter-spacing: 0.08em;
+      color: #5a7a8f;
+      margin-bottom: 1mm;
     }}
-    .skills-grid {{ display: grid; gap: 0.28rem; font-size: 0.91rem; }}
-    .skill-cat {{ font-weight: 600; }}
-    .entry {{ margin-bottom: 0.8rem; }}
-    .entry:last-child {{ margin-bottom: 0; }}
-    .entry-head {{
+    .name {{
+      font-size: 15pt;
+      font-weight: 700;
+      color: #0a3d5c;
+      line-height: 1.2;
+      margin-bottom: 2mm;
+    }}
+    .field {{ margin: 0.16em 0; font-size: 9.8pt; }}
+    .field .label {{ font-weight: 600; color: #0d5c8c; }}
+    .contacts {{
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 0.75rem;
       flex-wrap: wrap;
+      gap: 1.5mm 4.5mm;
+      margin: 2.5mm 0 0;
+      padding: 2mm 0 0;
+      border-top: 1px solid #e2ecf3;
+      font-size: 9.2pt;
+      list-style: none;
     }}
-    h3 {{ font-size: 0.96rem; font-weight: 600; }}
-    .at, .url-hint {{ font-weight: 400; color: var(--muted); font-size: 0.86rem; }}
-    .meta {{ font-size: 0.83rem; color: var(--muted); white-space: nowrap; }}
-    .stack {{ font-size: 0.83rem; color: var(--muted); font-style: italic; margin: 0.12rem 0 0.28rem; }}
-    ul {{ padding-left: 1.15rem; margin-top: 0.22rem; display: grid; gap: 0.22rem; font-size: 0.91rem; }}
-    .edu-row {{ font-size: 0.92rem; }}
-    .langs {{ font-size: 0.92rem; }}
-    @media (max-width: 640px) {{
-      .sheet {{ padding: 1.25rem; }}
-      .contacts {{ text-align: left; }}
-      .meta {{ white-space: normal; }}
+    .contacts li::before {{ content: "•"; color: #0d5c8c; margin-right: 0.35em; }}
+    .content {{ padding-left: 2mm; }}
+    .content h3 {{
+      font-size: 9.8pt;
+      font-weight: 600;
+      color: #0d5c8c;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0.85em 0 0.35em;
+      padding-bottom: 0.2em;
+      border-bottom: 1px solid #c5d9e8;
+    }}
+    .content a, .contacts a {{ color: #0d5c8c; text-decoration: none; }}
+    .content a:hover, .contacts a:hover {{ text-decoration: underline; }}
+    .content strong {{ color: #0a3d5c; }}
+    .content ul {{ margin: 0.3em 0 0.5em; padding-left: 1.3em; list-style-position: outside; }}
+    .content ul ul {{ margin-top: 0.15em; padding-left: 1.2em; }}
+    .content li {{ margin: 0.18em 0; font-size: 9.5pt; }}
+    .content li::marker {{ color: #0d5c8c; }}
+
+    /* Plain GOST Mode (Times New Roman, B&W, 30x40mm top-right photo) */
+    [data-mode="plain"] body {{
+      font-family: "Times New Roman", "Liberation Serif", Times, serif;
+      color: #000000;
+    }}
+    [data-mode="plain"] .doc-header {{
+      flex-direction: row-reverse;
+      border-bottom: none;
+      padding-bottom: 1mm;
+      margin-bottom: 2mm;
+    }}
+    [data-mode="plain"] .photo-wrap {{
+      width: 26mm;
+      height: 35mm;
+      border-radius: 0;
+      border: 1px solid #000000;
+      box-shadow: none;
+    }}
+    [data-mode="plain"] .resume-type {{ display: none; }}
+    [data-mode="plain"] .name {{ font-size: 14pt; color: #000000; }}
+    [data-mode="plain"] .field .label,
+    [data-mode="plain"] .content strong,
+    [data-mode="plain"] .content a,
+    [data-mode="plain"] .contacts a,
+    [data-mode="plain"] .content li::marker,
+    [data-mode="plain"] .contacts li::before {{ color: #000000; }}
+    [data-mode="plain"] .contacts {{ border-top: none; padding-top: 0; }}
+    [data-mode="plain"] .content h3 {{
+      color: #000000;
+      font-size: 11pt;
+      font-weight: 700;
+      border-bottom: none;
+      letter-spacing: 0.02em;
+    }}
+    [data-mode="plain"] .content li {{ text-align: justify; }}
+
+    @media (max-width: 820px) {{
+      .sheet {{ width: 100%; min-height: auto; padding: 18px; }}
+      .doc-header {{ flex-direction: column; }}
     }}
     @media print {{
-      :root, [data-theme="dark"], [data-theme="light"] {{
-        --bg: #ffffff;
-        --card: #ffffff;
-        --text: #0f172a;
-        --muted: #475569;
-        --border: #cbd5e1;
-        --accent: #1d4ed8;
-      }}
-      body {{ padding: 0; font-size: 11.5px; line-height: 1.38; }}
+      body {{ background: #ffffff; padding: 0; }}
       .toolbar {{ display: none !important; }}
-      .sheet {{ border: none; box-shadow: none; padding: 0; max-width: 100%; }}
-      section {{ margin-top: 0.65rem; break-inside: avoid; }}
-      .entry {{ margin-bottom: 0.5rem; break-inside: avoid; }}
+      .sheet {{ width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; }}
     }}
   </style>
 </head>
 <body>
-  <nav class="toolbar" aria-label="CV controls">
+  <nav class="toolbar" aria-label="Управление резюме">
     <div class="btn-group">
-      <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
-      <button type="button" id="btn-ru" onclick="setLang('ru')">RU</button>
-      <button type="button" onclick="toggleTheme()" id="btn-theme">Light / Dark</button>
+      <button type="button" id="btn-styled" class="active" onclick="setMode('styled')">Styled (ЮФУ)</button>
+      <button type="button" id="btn-plain" onclick="setMode('plain')">ГОСТ (Plain ч/б)</button>
     </div>
     <div class="btn-group">
-      <a class="btn" href="./{_esc(meta["pdf_en"])}" download>PDF (EN)</a>
-      <a class="btn" href="./{_esc(meta["pdf_ru"])}" download>PDF (RU)</a>
-      <button type="button" onclick="window.print()">Print</button>
+      <a class="btn" href="./{_esc(meta["pdf_styled"])}" download>PDF (Styled)</a>
+      <a class="btn" href="./{_esc(meta["pdf_plain"])}" download>PDF (ГОСТ Plain)</a>
+      <button type="button" onclick="window.print()">Печать</button>
       <a class="btn" href="{_esc(meta["repo_url"])}" target="_blank" rel="noopener">GitHub Repo</a>
     </div>
   </nav>
 
   <div class="sheet">
-    {pane_en}
-    {pane_ru}
+    <header class="doc-header">
+      <div class="photo-wrap">
+        <img class="photo" src="./photo.jpg" alt="{_esc(meta["full_name"])}">
+      </div>
+      <div class="head-main">
+        <div class="resume-type">{_esc(meta["resume_type"])}</div>
+        <div class="name">{_esc(meta["full_name"])}</div>
+        <div class="field"><span class="label">Специализация:</span> {_esc(meta["specialization"])}</div>
+        <div class="field"><span class="label">Предпочтения по работе:</span> {_esc(meta["work_preferences"])}</div>
+        <ul class="contacts">
+          <li>Почта: <a href="mailto:{_esc(meta["email"])}">{_esc(meta["email"])}</a></li>
+          <li>Telegram: <a href="{_esc(meta["telegram_url"])}"
+            target="_blank" rel="noopener">{_esc(meta["telegram"])}</a></li>
+          <li>GitHub: <a href="{_esc(meta["github_url"])}"
+            target="_blank" rel="noopener">github.com/{_esc(meta["github"])}</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="content">
+      <h3>Ключевые компетенции</h3>
+      <ul>{skills_li}</ul>
+
+      <h3>Опыт работы</h3>
+      <ul>{exp_li}</ul>
+
+      <h3>Портфолио</h3>
+      <ul>{portfolio_li}</ul>
+
+      <h3>Образование</h3>
+      <ul>{edu_li}</ul>
+
+      <h3>Дополнительно</h3>
+      <ul>{add_li}</ul>
+    </main>
   </div>
 
   <script>
-    function setLang(lang) {{
-      document.getElementById('pane-en').classList.toggle('active', lang === 'en');
-      document.getElementById('pane-ru').classList.toggle('active', lang === 'ru');
-      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
-      document.documentElement.lang = lang;
-    }}
-    function toggleTheme() {{
-      const root = document.documentElement;
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    function setMode(mode) {{
+      document.documentElement.dataset.mode = mode;
+      document.getElementById('btn-styled').classList.toggle('active', mode === 'styled');
+      document.getElementById('btn-plain').classList.toggle('active', mode === 'plain');
     }}
   </script>
 </body>
@@ -469,12 +413,12 @@ def render_html(data: dict[str, Any]) -> str:
 
 
 def compile_pdfs(data: dict[str, Any], typst_bin: str | None) -> None:
-    """Compile EN and RU ATS PDFs into `site/` using Typst."""
+    """Compile Styled and Plain GOST PDFs into `site/` using Typst."""
     resolved = typst_bin or shutil.which("typst")
     if not resolved:
         raise FileNotFoundError("Typst binary not found in PATH (pass --typst-bin or --skip-pdf)")
     SITE_DIR.mkdir(parents=True, exist_ok=True)
-    for lang, out_key in (("en", "pdf_en"), ("ru", "pdf_ru")):
+    for style_name, out_key in (("styled", "pdf_styled"), ("plain", "pdf_plain")):
         out_path = SITE_DIR / data["meta"][out_key]
         subprocess.run(
             [
@@ -485,7 +429,7 @@ def compile_pdfs(data: dict[str, Any], typst_bin: str | None) -> None:
                 "--root",
                 str(ROOT),
                 "--input",
-                f"lang={lang}",
+                f"style={style_name}",
             ],
             check=True,
         )
@@ -494,40 +438,29 @@ def compile_pdfs(data: dict[str, Any], typst_bin: str | None) -> None:
 def run_self_tests() -> None:
     """Minimal runnable invariant checks for schema, Markdown, and HTML generation."""
     data = load_and_validate()
-    md_en = render_markdown(data, "en")
-    md_ru = render_markdown(data, "ru")
+    md = render_markdown(data)
     web_html = render_html(data)
 
-    assert "Egor Bobrovskikh" in md_en
-    assert "Егор Бобровских" in md_ru
-    assert "68 ns" in md_en and "68 нс" in md_ru
-    assert "InterSim" in md_en and "InterSim" in md_ru
-    assert 'id="pane-en"' in web_html and 'id="pane-ru"' in web_html
-    assert data["meta"]["pdf_en"] in web_html and data["meta"]["pdf_ru"] in web_html
+    assert "Бобровских Егор Дмитриевич" in md
+    assert "Военная служба: не служил" in md
+    assert "Медицинская страховка: полис ОМС" in md
+    assert "МБОУ лицей №4" in md
+    assert "InterSim" in md and "IPAtlas" in md
+    assert data["meta"]["pdf_styled"] in web_html
+    assert data["meta"]["pdf_plain"] in web_html
+    assert "margin: 15mm 15mm 10mm 35mm;" in web_html
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build and validate CV artifacts.")
+    parser = argparse.ArgumentParser(description="Build and validate SFedU / GOST CV artifacts.")
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify README.md and CV_RU.md match data/cv.toml without modifying files.",
+        help="Verify README.md matches data/cv.toml without modifying files.",
     )
-    parser.add_argument(
-        "--test",
-        action="store_true",
-        help="Run built-in schema and rendering self-tests.",
-    )
-    parser.add_argument(
-        "--skip-pdf",
-        action="store_true",
-        help="Skip Typst PDF compilation.",
-    )
-    parser.add_argument(
-        "--typst-bin",
-        default=None,
-        help="Optional explicit path to the typst executable.",
-    )
+    parser.add_argument("--test", action="store_true", help="Run schema and rendering self-tests.")
+    parser.add_argument("--skip-pdf", action="store_true", help="Skip Typst PDF compilation.")
+    parser.add_argument("--typst-bin", default=None, help="Explicit path to typst executable.")
     args = parser.parse_args()
 
     if args.test:
@@ -536,30 +469,25 @@ def main() -> int:
         return 0
 
     data = load_and_validate()
-    md_en = render_markdown(data, "en")
-    md_ru = render_markdown(data, "ru")
+    md = render_markdown(data)
 
     if args.check:
-        current_en = README_EN_PATH.read_text(encoding="utf-8") if README_EN_PATH.exists() else ""
-        current_ru = README_RU_PATH.read_text(encoding="utf-8") if README_RU_PATH.exists() else ""
-        if current_en != md_en or current_ru != md_ru:
-            print(
-                "FAIL: README.md or CV_RU.md is out of sync with data/cv.toml. Run `python scripts/build.py`.",
-                file=sys.stderr,
-            )
+        current = README_PATH.read_text(encoding="utf-8") if README_PATH.exists() else ""
+        if current != md:
+            print("FAIL: README.md is out of sync with data/cv.toml.", file=sys.stderr)
             return 1
-        print("PASS: README.md and CV_RU.md are in sync with data/cv.toml.")
+        print("PASS: README.md is in sync with data/cv.toml.")
         return 0
 
-    README_EN_PATH.write_text(md_en, encoding="utf-8", newline="\n")
-    README_RU_PATH.write_text(md_ru, encoding="utf-8", newline="\n")
+    README_PATH.write_text(md, encoding="utf-8", newline="\n")
     SITE_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / data["meta"]["photo_path"], SITE_DIR / "photo.jpg")
     (SITE_DIR / "index.html").write_text(render_html(data), encoding="utf-8", newline="\n")
 
     if not args.skip_pdf:
         compile_pdfs(data, args.typst_bin)
 
-    print("Built README.md, CV_RU.md, site/index.html" + ("" if args.skip_pdf else ", and PDFs."))
+    print("Built README.md, site/index.html, site/photo.jpg" + ("" if args.skip_pdf else ", and PDFs."))
     return 0
 
 

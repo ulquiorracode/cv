@@ -1,131 +1,213 @@
-// ATS-friendly, single-page high-density Systems Engineer CV template.
-// Reads `../data/cv.toml` directly (`typst compile templates/cv.typ out.pdf --root . --input lang=en`).
+// SFedU / GOST Combined Resume Template (1:1 Styled + Strict Plain GOST).
+// Margins per SFedU / GOST R 7.0.97-2016: left 35mm, top 15mm, right 15mm, bottom 10mm.
+// Usage:
+//   typst compile templates/cv.typ site/Bobrovskikh_Egor_CV_Styled.pdf --root . --input style=styled
+//   typst compile templates/cv.typ site/Bobrovskikh_Egor_CV_GOST_Plain.pdf --root . --input style=plain
 
 #let data = toml("/data/cv.toml")
-#let lang = sys.inputs.at("lang", default: "en")
-#let cv = data.at(lang)
 #let meta = data.meta
+#let style_mode = sys.inputs.at("style", default: "styled")
+#let is_styled = style_mode == "styled"
 
-#let accent = rgb("#0f172a")
-#let muted = rgb("#475569")
-#let rule_color = rgb("#cbd5e1")
-#let link_color = rgb("#1d4ed8")
+#let primary = if is_styled { rgb("#0d5c8c") } else { black }
+#let dark_accent = if is_styled { rgb("#0a3d5c") } else { black }
+#let muted = if is_styled { rgb("#5a7a8f") } else { black }
+#let rule_light = if is_styled { rgb("#c5d9e8") } else { rgb("#999999") }
+#let rule_faint = if is_styled { rgb("#e2ecf3") } else { rgb("#cccccc") }
+#let body_color = if is_styled { rgb("#1c1c1c") } else { black }
 
 #set document(
-  title: cv.name + " — CV (" + upper(lang) + ")",
-  author: cv.name,
+  title: meta.full_name + " — " + meta.resume_type + if is_styled { " (Styled)" } else { " (ГОСТ Plain)" },
+  author: meta.full_name,
 )
 
 #set page(
   paper: "a4",
-  margin: (x: 1.12cm, y: 0.8cm),
+  margin: (left: 35mm, top: 15mm, right: 15mm, bottom: 10mm),
 )
 
 #set text(
-  font: ("Segoe UI", "Liberation Sans", "DejaVu Sans", "Libertinus Serif"),
-  size: 8.35pt,
-  fill: rgb("#111827"),
-  lang: cv.lang_code,
+  font: if is_styled {
+    ("Segoe UI", "Liberation Sans", "DejaVu Sans")
+  } else {
+    ("Times New Roman", "Liberation Serif", "DejaVu Serif")
+  },
+  size: if is_styled { 8.55pt } else { 9.2pt },
+  fill: body_color,
+  lang: "ru",
 )
 
 #set par(
-  justify: false,
-  leading: 0.41em,
+  justify: not is_styled,
+  leading: if is_styled { 0.44em } else { 0.42em },
 )
 
-#show link: it => text(fill: link_color, it)
-
-#let section_heading(title) = {
-  v(3.4pt)
-  text(weight: "bold", size: 9.1pt, fill: accent, tracking: 0.35pt, upper(title))
-  v(-3.8pt)
-  line(length: 100%, stroke: 0.55pt + rule_color)
-  v(1.6pt)
+#show link: it => if is_styled {
+  text(fill: primary, it)
+} else {
+  text(fill: black, it)
 }
 
-// Header
-#align(left)[
-  #grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    [
-      #text(size: 17pt, weight: "bold", fill: accent, cv.name) \
-      #v(1pt)
-      #text(size: 9.6pt, weight: "semibold", fill: muted, cv.title)
-    ],
-    align(right)[
-      #text(size: 8.4pt, fill: muted)[
-        #cv.location \
-        #link("mailto:" + meta.email)[#meta.email] · #link(meta.telegram_url)[t.me/awpusssy] \
-        #link(meta.github_url)[github.com/#meta.github] · #link(meta.site_url)[ulquiorracode.github.io/cv]
-      ]
-    ],
+#let section_heading(title) = {
+  if is_styled {
+    v(4.5pt)
+    text(size: 8.9pt, weight: "semibold", fill: primary, tracking: 0.4pt, upper(title))
+    v(-3.6pt)
+    line(length: 100%, stroke: 0.75pt + rule_light)
+    v(1.8pt)
+  } else {
+    v(5pt)
+    text(size: 9.8pt, weight: "bold", fill: black, tracking: 0.2pt, upper(title))
+    v(1.5pt)
+  }
+}
+
+// Header block
+#if is_styled {
+  block(
+    width: 100%,
+    below: 3.5mm,
+    inset: (bottom: 3.2mm),
+    stroke: (bottom: 1.5pt + primary),
+    grid(
+      columns: (auto, 1fr),
+      gutter: 5.5mm,
+      align: (top, top),
+      box(
+        width: 26mm,
+        height: 26mm,
+        radius: 50%,
+        clip: true,
+        stroke: 1.6pt + primary,
+        image("/" + meta.photo_path, width: 100%, height: 100%, fit: "cover"),
+      ),
+      [
+        #text(size: 7.4pt, fill: muted, tracking: 0.6pt, upper(meta.resume_type)) \
+        #v(0.8pt)
+        #text(size: 13.5pt, weight: "bold", fill: dark_accent, meta.full_name) \
+        #v(2pt)
+        #text(size: 8.6pt)[
+          #text(weight: "semibold", fill: primary)[Специализация:] #meta.specialization \
+          #text(weight: "semibold", fill: primary)[Предпочтения по работе:] #meta.work_preferences
+        ]
+        #v(1.8pt)
+        #line(length: 100%, stroke: 0.6pt + rule_faint)
+        #v(1.6pt)
+        #text(size: 8.3pt)[
+          #text(fill: primary)[•] Почта: #link("mailto:" + meta.email)[#meta.email]
+          #h(6pt)
+          #text(fill: primary)[•] Telegram: #link(meta.telegram_url)[#meta.telegram]
+          #h(6pt)
+          #text(fill: primary)[•] GitHub: #link(meta.github_url)[github.com/#meta.github]
+        ]
+      ],
+    ),
   )
-]
-
-#v(2pt)
-#text(size: 8.25pt, fill: rgb("#1e293b"), cv.summary)
-
-// Technical Skills
-#section_heading(cv.headings.skills)
-#for s in cv.skills [
-  #par(hanging-indent: 0pt)[
-    *#s.category:* #s.items
-  ]
-  #v(0.6pt)
-]
-
-// Commercial Experience
-#section_heading(cv.headings.experience)
-#for exp in cv.experience [
-  #grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    [*#exp.role* — #exp.company],
-    text(size: 8.0pt, fill: muted)[#exp.period · #exp.location],
+} else {
+  block(
+    width: 100%,
+    below: 3mm,
+    grid(
+      columns: (1fr, auto),
+      gutter: 5mm,
+      align: (top, top),
+      [
+        #text(size: 12.5pt, weight: "bold", meta.full_name) \
+        #v(2pt)
+        #text(size: 9.4pt)[
+          *Специализация:* #meta.specialization \
+          *Предпочтения по работе:* #meta.work_preferences \
+          *Контакты:* Почта: #link("mailto:" + meta.email)[#meta.email]; Telegram: #link(meta.telegram_url)[#meta.telegram]; GitHub: #link(meta.github_url)[github.com/#meta.github]
+        ]
+      ],
+      box(
+        width: 24mm,
+        height: 32mm,
+        clip: true,
+        stroke: 0.4pt + black,
+        image("/" + meta.photo_path, width: 100%, height: 100%, fit: "cover"),
+      ),
+    ),
   )
-  #v(0.5pt)
-  #text(size: 7.9pt, style: "italic", fill: muted)[Stack: #exp.stack]
-  #v(1.0pt)
+}
+
+#pad(left: 1.5mm)[
+  // 1. Key Competencies
+  #section_heading("Ключевые компетенции")
   #list(
+    marker: text(fill: primary)[•],
     tight: true,
-    indent: 3pt,
+    indent: 1pt,
+    body-indent: 4pt,
+    spacing: 2pt,
+    ..data.skills.map(s => [#text(weight: "bold", fill: dark_accent)[#s.category:] #s.items]),
+  )
+
+  // 2. Commercial Experience
+  #section_heading("Опыт работы")
+  #for exp in data.experience [
+    #list(
+      marker: text(fill: primary)[•],
+      tight: true,
+      indent: 1pt,
+      body-indent: 4pt,
+      spacing: 1.6pt,
+      [
+        #text(weight: "bold", fill: dark_accent)[#exp.period | #exp.organization] — #exp.role
+        #list(
+          marker: text(fill: primary)[◦],
+          tight: true,
+          indent: 3pt,
+          body-indent: 4pt,
+          spacing: 1.3pt,
+          [_Стек:_ #exp.stack],
+          [_Результат:_ #exp.result],
+        )
+      ],
+    )
+  ]
+
+  // 3. Portfolio
+  #section_heading("Портфолио")
+  #list(
+    marker: text(fill: primary)[•],
+    tight: true,
+    indent: 1pt,
+    body-indent: 4pt,
+    spacing: 2.2pt,
+    ..data.portfolio.map(p => [
+      #text(weight: "bold", fill: dark_accent)[#p.name] — #link(p.url)[код на GitHub]
+      #list(
+        marker: text(fill: primary)[◦],
+        tight: true,
+        indent: 3pt,
+        body-indent: 4pt,
+        spacing: 1.1pt,
+        [_Стек:_ #p.stack],
+        [_Описание:_ #p.description],
+      )
+    ]),
+  )
+
+  // 4. Education
+  #section_heading("Образование")
+  #list(
+    marker: text(fill: primary)[•],
+    tight: true,
+    indent: 1pt,
+    body-indent: 4pt,
+    spacing: 1.8pt,
+    ..data.education.map(e => [#text(weight: "bold", fill: dark_accent)[#e.period] | #e.details]),
+  )
+
+  // 5. Additional Information (SFedU / GOST rubric)
+  #section_heading("Дополнительно")
+  #list(
+    marker: text(fill: primary)[•],
+    tight: true,
+    indent: 1pt,
     body-indent: 4pt,
     spacing: 1.6pt,
-    ..exp.bullets.map(b => text(size: 8.2pt, b)),
+    ..data.additional.map(a => [#a.text]),
   )
 ]
-
-// Open-Source & Systems R&D
-#section_heading(cv.headings.projects)
-#for proj in cv.projects [
-  #grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    [*#proj.name* (#link(proj.url)[#proj.url.replace("https://", "")])],
-    text(size: 7.85pt, fill: muted)[#proj.stack],
-  )
-  #v(0.8pt)
-  #list(
-    tight: true,
-    indent: 3pt,
-    body-indent: 4pt,
-    spacing: 1.5pt,
-    ..proj.bullets.map(b => text(size: 8.15pt, b)),
-  )
-  #v(1.6pt)
-]
-
-// Education & Languages
-#section_heading(cv.headings.education)
-#for edu in cv.education [
-  #grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    [*#edu.institution* — #edu.degree],
-    text(size: 8.0pt, fill: muted)[#edu.period],
-  )
-]
-
-#section_heading(cv.headings.languages)
-#text(size: 8.25pt, cv.languages_inline.text)

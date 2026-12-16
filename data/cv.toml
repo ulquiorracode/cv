@@ -1,183 +1,83 @@
-# Single Source of Truth for Egor Bobrovskikh's CV (English & Russian).
-# Run `python scripts/build.py` to regenerate README.md, CV_RU.md, site/index.html, and Typst PDFs.
+# Single Source of Truth for the Combined SFedU / GOST CV (Styled + Plain GOST).
+# Run `python scripts/build.py` to regenerate README.md, site/index.html, and both PDFs.
 
 [meta]
+resume_type = "Комбинированное резюме"
+full_name = "Бобровских Егор Дмитриевич"
+specialization = "Инженер-программист (Rust / C# .NET 10, Backend & Systems)"
+work_preferences = "полная занятость; удалённо по РФ (МСК, UTC+3, предпочтительно) или гибрид / офис"
+email = "bobrovskihegor6@yandex.ru"
+telegram = "t.me/awpusssy"
+telegram_url = "https://t.me/awpusssy"
 github = "ulquiorracode"
 github_url = "https://github.com/ulquiorracode"
-email = "bobrovskihegor6@yandex.ru"
-telegram = "@awpusssy"
-telegram_url = "https://t.me/awpusssy"
 site_url = "https://ulquiorracode.github.io/cv/"
 repo_url = "https://github.com/ulquiorracode/cv"
-pdf_en = "Egor_Bobrovskikh_CV_EN.pdf"
-pdf_ru = "Egor_Bobrovskikh_CV_RU.pdf"
+photo_path = "assets/photo.jpg"
+pdf_styled = "Bobrovskikh_Egor_CV_Styled.pdf"
+pdf_plain = "Bobrovskikh_Egor_CV_GOST_Plain.pdf"
 
-[en]
-lang_code = "en"
-name = "Egor Bobrovskikh"
-title = "Systems & Low-Level Rust Engineer · Backend & Infrastructure"
-location = "Russia (UTC+3 / MSK) · Remote"
-summary = "Systems software engineer focused on mechanical sympathy, zero-copy binary formats, zero-allocation hot paths, lock-free concurrency, and deterministic runtime engines in safe Rust, backed by commercial .NET 10 backend and DevOps engineering experience. Creator and maintainer of open-source systems ecosystems (IPAtlas, Stitch SMA, GoldSrc.rs / GoldSrcHub, FlatFormats)."
-
-[en.headings]
-experience = "Experience"
-projects = "Open-Source & Systems R&D"
-skills = "Technical Skills"
-education = "Education"
-languages = "Languages"
-
-[[en.skills]]
-category = "Languages"
-items = "Rust (2021/2024, no_std, unsafe/C-ABI FFI, SIMD), C# (.NET 10 LTS), C/C++ (ABI interop), Python, SQL, WGSL, Bash"
-
-[[en.skills]]
-category = "Systems & Performance"
-items = "Zero-copy mmap, SoA & 64B cache-line alignment, monomorphic pipelines, lock-free SPSC rings, Wasmtime (WASM), Criterion, dhat, cargo-llvm-lines"
-
-[[en.skills]]
-category = "Backend & Storage"
-items = "ASP.NET Core Web API, Clean Architecture, EF Core, PostgreSQL 16, Redis 7, Axum / Tower, FastAPI async integration, OpenAPI 3.1"
-
-[[en.skills]]
-category = "DevOps & Infrastructure"
-items = "Docker Compose, Nginx (TLS/HSTS/CSP), GitHub Actions CI/CD, Testcontainers, Linux administration, automated DB backup/recovery, ChatOps"
-
-[[en.experience]]
-company = "Platform Technologies (IT_ONE / IT_1)"
-role = "Software Engineer Intern — Backend & DevOps (Full-Time)"
-period = "Oct 2026 – Present"
-location = "Remote (MSK)"
-stack = ".NET 10 LTS, ASP.NET Core, EF Core, PostgreSQL 16, Redis 7, FastAPI, Docker Compose, Nginx, GitHub Actions"
-bullets = [
-  "Engineered core .NET 10 backend modules for InterSim (an AI technical interview simulation platform) under Clean Architecture, delivering Argon2id + JWT auth, optimistic concurrency control (HTTP 409), idempotent session turn handling, and OpenAPI 3.1 contracts.",
-  "Built an Anti-Corruption Layer integrating the .NET 10 core with an asynchronous Python/FastAPI LLM evaluation service, featuring exponential backoff retries, timeout isolation, and full PostgreSQL audit logging of LLM invocations.",
-  "Owned unified multi-container infrastructure (6 isolated Docker Compose services behind an Nginx TLS/HSTS/CSP reverse proxy), zero-downtime rollout scripts, 14-day rotated PostgreSQL backup/restore automation, Testcontainers CI suites, and a whitelisted Telegram ChatOps operations bot.",
-]
-
-[[en.projects]]
-name = "IPAtlas — Zero-Copy GeoIP & Proxy/VPN Threat Engine"
-url = "https://github.com/ulquiorracode/ipatlas"
-stack = "Rust, mmap, C-ABI, Axum, Python/Go FFI"
-bullets = [
-  "Designed a flat memory-mapped binary search database fusing IP2Location/MaxMind geolocation with IP2Proxy threat feeds, achieving 68 ns (0.07 µs) single-query lookup latency with zero heap allocations.",
-  "Shipped zero-alloc C-ABI bindings (C/C++/Nginx/Envoy), pure-ctypes Python and cgo Go SDKs, a drop-in maxminddb compatibility crate, Axum/Actix middleware, and a Prometheus-instrumented sidecar server.",
-]
-
-[[en.projects]]
-name = "Stitch Ecosystem — Monomorphic U-Cycle Pipeline Architecture (SMA)"
-url = "https://github.com/stitch-rs"
-stack = "Rust, no_std, Lock-Free IPC, Columnar Layouts"
-bullets = [
-  "Authored a zero-cost systems framework (stitch, stitch-data, stitch-channel, stitch-wire) replacing dynamic trait-object vtables (Box<dyn>) with monomorphic U-cycle composition, 64-byte cache-aligned columnar tables, and lock-free shared-memory SPSC ring transport.",
-]
-
-[[en.projects]]
-name = "GoldSrc.rs, GoldSrcHub & FlatFormats — Clean-Room Engine & Binary Formats"
-url = "https://github.com/goldhub-rs"
-stack = "Rust, Bevy ECS, Wasmtime, WGSL, BLAKE3, mmap"
-bullets = [
-  "Architected a modular Half-Life 1 / Counter-Strike 1.6 engine, 128 Hz deterministic physics kernel, and hot-reload WASM/C-ABI plugin platform: 2.35 ns SMA frame dispatch (0 B hot-loop heap allocations verified via dhat) and -40.8% LLVM IR reduction via monomorphization.",
-  "Implemented 11.44 µs CPU Frustum + BSP PVS visibility culling, 19.88 µs 512-slot SoA decal batching, and BLAKE3-keyed memmap2 zero-copy asset pipelines (.ghbsp/.ghmdl/.ghwav) yielding 13x–66x warm load speedups.",
-]
-
-[[en.projects]]
-name = "Low-Level Rust Systems Crates, Crash Analyzer & Cast Language R&D"
-url = "https://github.com/ulquiorracode"
-stack = "Rust, PE/ELF/Minidump, SIMD, Compilers"
-bullets = [
-  "Published focused mechanical-sympathy crates: statefs-rs (transactional in-memory VFS with snapshots), silicon-kit-rs (CPU cache/SIMD topology & CRC32-C), abi-barrier & proc-safety-rs (FFI fault barriers), wire-ring-rs, narrow-ptr-rs (16/32-bit relative pointers), odd-int-rs (sub-byte bit-packed integers), and modtree-rs.",
-  "Built crash-analyzer (Windows Minidump, Linux ELF core, and calling-convention ABI inspector) and Cast (an experimental 14-keyword systems programming language with algebraic effects and Rust ownership transpiling to Rust/LLVM).",
-]
-
-[[en.education]]
-institution = "Southern Federal University (SFedU), IHTP (IVTiPT)"
-degree = "B.Sc. in Applied Informatics (09.03.03) · 2nd-Year Undergraduate"
-period = "2025 – 2029 (Expected)"
-
-[en.languages_inline]
-text = "Russian — Native · English — B2 (Upper-Intermediate, technical documentation & engineering communication)"
-
-[ru]
-lang_code = "ru"
-name = "Егор Бобровских"
-title = "Systems & Low-Level Rust Engineer · Backend & Infrastructure"
-location = "Россия (МСК, UTC+3) · Удаленно (Remote)"
-summary = "Системный инженер-разработчик с фокусом на mechanical sympathy, zero-copy бинарные форматы, zero-allocation горячие пути, lock-free конкурентность и детерминированные движки на безопасном Rust, а также с коммерческим опытом Backend и DevOps разработки на стеке .NET 10. Автор и мейнтейнер Open-Source экосистем (IPAtlas, Stitch SMA, GoldSrc.rs / GoldSrcHub, FlatFormats)."
-
-[ru.headings]
-experience = "Коммерческий опыт"
-projects = "Open-Source и системные R&D проекты"
-skills = "Технический стек"
-education = "Образование"
-languages = "Языки"
-
-[[ru.skills]]
+[[skills]]
 category = "Языки программирования"
-items = "Rust (2021/2024, no_std, unsafe/C-ABI FFI, SIMD), C# (.NET 10 LTS), C/C++ (ABI interop), Python, SQL, WGSL, Bash"
+items = "Rust (2021/2024, no_std, unsafe/C-ABI FFI, SIMD), C# (.NET 10 LTS), C/C++, Python, SQL, Bash"
 
-[[ru.skills]]
-category = "Системное программирование"
-items = "Zero-copy mmap, SoA и выравнивание по кэш-линиям (64B), мономорфные пайплайны, lock-free SPSC буферы, Wasmtime (WASM), Criterion, dhat, cargo-llvm-lines"
+[[skills]]
+category = "Системная разработка"
+items = "Zero-copy (mmap), SoA и выравнивание по кэш-линиям (64B), lock-free SPSC-буферы, WebAssembly (Wasmtime), профилирование (Criterion, dhat, cargo-llvm-lines)"
 
-[[ru.skills]]
-category = "Backend и базы данных"
-items = "ASP.NET Core Web API, Clean Architecture, EF Core, PostgreSQL 16, Redis 7, Axum / Tower, асинхронная интеграция с FastAPI, OpenAPI 3.1"
+[[skills]]
+category = "Backend и СУБД"
+items = "ASP.NET Core Web API, Clean Architecture, EF Core, PostgreSQL 16, Redis 7, Axum / Tower, интеграция с FastAPI, OpenAPI 3.1"
 
-[[ru.skills]]
-category = "DevOps и инфраструктура"
-items = "Docker Compose, Nginx (TLS/HSTS/CSP), GitHub Actions CI/CD, Testcontainers, администрирование Linux, автобэкапы и восстановление БД, ChatOps"
+[[skills]]
+category = "DevOps и инструменты"
+items = "Git, Docker Compose, Nginx (TLS/HSTS/CSP), GitHub Actions CI/CD, Testcontainers, Linux, автобэкапы и восстановление БД, ChatOps"
 
-[[ru.experience]]
-company = "Платформа технологии (IT_ONE / IT_1)"
-role = "Инженер-стажер — Backend & DevOps (Full-Time)"
-period = "Октябрь 2026 – н.в."
-location = "Удаленно (МСК)"
+[[skills]]
+category = "Иностранные языки"
+items = "Английский — B2 (Upper-Intermediate, техническая документация и инженерная переписка); Русский — родной"
+
+[[experience]]
+period = "Октябрь 2026 — н.в."
+organization = "Платформа технологии (IT_ONE / IT_1)"
+role = "инженер-стажёр (Backend & DevOps, full-time), проект InterSim"
 stack = ".NET 10 LTS, ASP.NET Core, EF Core, PostgreSQL 16, Redis 7, FastAPI, Docker Compose, Nginx, GitHub Actions"
-bullets = [
-  "Разработал ключевые модули ядра на .NET 10 для платформы симуляции технических AI-интервью InterSim по принципам Clean Architecture: аутентификация Argon2id + JWT, оптимистичные блокировки (HTTP 409), идемпотентная обработка ответов сессии и генерация контрактов OpenAPI 3.1.",
-  "Реализовал Anti-Corruption Layer для интеграции .NET 10 API с асинхронным Python/FastAPI сервисом LLM-оценки с политиками экспоненциальных ретраев, изоляцией таймаутов и полным аудит-логированием вызовов LLM в PostgreSQL.",
-  "Выстроил production-инфраструктуру из 6 изолированных контейнеров Docker Compose за Nginx reverse-proxy (TLS/HSTS/CSP), zero-downtime скрипты деплоя, ежедневные бэкапы PostgreSQL с 14-дневной ротацией и проверкой восстановления, интеграционные тесты на Testcontainers в CI и Telegram ChatOps-бота мониторинга.",
-]
+result = "разработка серверного ядра платформы AI-интервью по Clean Architecture (Argon2id + JWT, оптимистичные блокировки HTTP 409, OpenAPI 3.1), Anti-Corruption Layer для асинхронного FastAPI LLM-сервиса с аудит-логированием; настройка 6 контейнеров Docker Compose за Nginx (TLS/HSTS/CSP), zero-downtime деплой, 14-дневная ротация бэкапов PostgreSQL, Testcontainers CI и Telegram ChatOps-бот."
 
-[[ru.projects]]
-name = "IPAtlas — Zero-Copy GeoIP и движок детекции Proxy/VPN угроз"
+[[portfolio]]
+name = "IPAtlas — Zero-Copy GeoIP и детекция Proxy/VPN угроз"
 url = "https://github.com/ulquiorracode/ipatlas"
-stack = "Rust, mmap, C-ABI, Axum, Python/Go FFI"
-bullets = [
-  "Спроектировал плоскую бинарную БД с memory-mapped (mmap) поиском, объединяющую геолокацию (IP2Location/MaxMind) и фиды угроз (IP2Proxy) с задержкой одиночного запроса 68 нс (0.07 мкс) и нулем аллокаций в куче.",
-  "Реализовал zero-alloc C-ABI биндинги (C/C++/Nginx/Envoy), SDK для Python (чистый ctypes) и Go (cgo), drop-in совместимость с крейтом maxminddb, middleware для Axum/Actix и sidecar-сервис с метриками Prometheus.",
-]
+stack = "Rust, mmap, C-ABI, Axum, Python (ctypes) / Go (cgo)"
+description = "плоская бинарная БД с memory-mapped поиском (68 нс на запрос, 0 аллокаций в куче), C-ABI для Nginx/Envoy, drop-in совместимость с maxminddb и sidecar-сервис с Prometheus."
 
-[[ru.projects]]
-name = "Stitch Ecosystem — Мономорфная U-Cycle архитектура пайплайнов (SMA)"
+[[portfolio]]
+name = "Stitch Ecosystem (SMA) — мономорфный U-Cycle фреймворк"
 url = "https://github.com/stitch-rs"
-stack = "Rust, no_std, Lock-Free IPC, Columnar Layouts"
-bullets = [
-  "Разработал zero-cost системный фреймворк (stitch, stitch-data, stitch-channel, stitch-wire), заменяющий динамическую диспетчеризацию (Box<dyn>) мономорфной U-cycle композицией на этапе компиляции, колоночными структурами с выравниванием 64 байта и lock-free SPSC кольцевым транспортом в разделяемой памяти.",
-]
+stack = "Rust, no_std, Lock-Free IPC, колоночные структуры"
+description = "zero-cost архитектура пайплайнов без динамической диспетчеризации (Box<dyn>), выравнивание по кэш-линиям 64 байта и lock-free SPSC кольцевой транспорт."
 
-[[ru.projects]]
-name = "GoldSrc.rs, GoldSrcHub & FlatFormats — Игровой движок и Zero-Copy форматы"
+[[portfolio]]
+name = "GoldSrc.rs, GoldSrcHub & FlatFormats — игровой движок и бинарные форматы"
 url = "https://github.com/goldhub-rs"
 stack = "Rust, Bevy ECS, Wasmtime, WGSL, BLAKE3, mmap"
-bullets = [
-  "Спроектировал модульный clean-room движок Half-Life 1 / Counter-Strike 1.6 со 128 Гц детерминированной физикой и WASM/C-ABI платформой плагинов с горячей перезагрузкой: 2.35 нс на диспетчеризацию SMA-кадра (0 байт аллокаций в горячем цикле по dhat) и сокращение LLVM IR на 40.8% за счет мономорфизации.",
-  "Реализовал CPU Frustum + BSP PVS отсечение видимости за 11.44 мкс, батчинг 512 декалей в SoA-массиве за 19.88 мкс и zero-copy конвейер ресурсов на BLAKE3 + memmap2 (.ghbsp/.ghmdl/.ghwav) с ускорением теплой загрузки в 13–66 раз.",
-]
+description = "clean-room движок HL1/CS 1.6 со 128 Гц физикой и hot-reload WASM-плагинами: 2.35 нс на кадр (0 B аллокаций по dhat), -40.8% LLVM IR, PVS-куллинг за 11.44 мкс и ускорение загрузки ресурсов в 13–66 раз."
 
-[[ru.projects]]
-name = "Системные Rust-крейты, Crash Analyzer и компилятор языка Cast"
+[[portfolio]]
+name = "Системные Rust-крейты, Crash Analyzer и компилятор Cast"
 url = "https://github.com/ulquiorracode"
-stack = "Rust, PE/ELF/Minidump, SIMD, Compilers"
-bullets = [
-  "Опубликовал семейство низкоуровневых библиотек: statefs-rs (транзакционная in-memory VFS со снапшотами), silicon-kit-rs (топология кэшей CPU, детекция SIMD и CRC32-C), abi-barrier и proc-safety-rs (изоляция сбоев на C-FFI границе), wire-ring-rs, narrow-ptr-rs (16/32-битные относительные указатели), odd-int-rs и modtree-rs.",
-  "Разработал crash-analyzer (анализатор Windows Minidump, Linux ELF core-дампов и ABI соглашений о вызовах) и Cast (экспериментальный системный язык программирования из 14 ключевых слов с алгебраическими эффектами и моделью владения, транспилируемый в Rust/LLVM).",
-]
+stack = "Rust, PE/ELF/Minidump, SIMD, C# (.NET 10)"
+description = "библиотеки statefs-rs, silicon-kit-rs, abi-barrier, proc-safety-rs, wire-ring-rs, narrow-ptr-rs, odd-int-rs; утилиты crash-analyzer (Windows Minidump / Linux ELF) и device-remover; экспериментальный системный язык Cast (транспиляция в Rust/LLVM)."
 
-[[ru.education]]
-institution = "Южный федеральный университет (ЮФУ), ИВТиПТ"
-degree = "Бакалавриат, 09.03.03 «Прикладная информатика» · 2 курс"
-period = "2025 – 2029 (ожидается)"
+[[education]]
+period = "2025 — 2029"
+details = "Южный федеральный университет (ЮФУ), ИВТиПТ — 09.03.03 «Прикладная информатика», бакалавриат, очная форма (2 курс)"
 
-[ru.languages_inline]
-text = "Русский — родной · Английский — B2 (Upper-Intermediate, техническая документация и инженерная коммуникация)"
+[[education]]
+period = "2014 — 2025"
+details = "МБОУ лицей №4 им. проф. Е.А. Котенко, г. Ейск — среднее общее образование"
+
+[[additional]]
+text = "Военная служба: не служил"
+
+[[additional]]
+text = "Медицинская страховка: полис ОМС"

@@ -45,12 +45,13 @@ jobs:
           python scripts/build.py --test
           python scripts/build.py --check
 
-      - name: Build static web CV & compile ATS PDFs (EN + RU)
+      - name: Build static web CV & compile Styled + Plain GOST PDFs
         run: |
           python scripts/build.py
           test -s site/index.html
-          test -s site/Egor_Bobrovskikh_CV_EN.pdf
-          test -s site/Egor_Bobrovskikh_CV_RU.pdf
+          test -s site/photo.jpg
+          test -s site/Bobrovskikh_Egor_CV_Styled.pdf
+          test -s site/Bobrovskikh_Egor_CV_GOST_Plain.pdf
 
       - name: Lint generated Markdown files
         uses: DavidAnson/markdownlint-cli2-action@v19
