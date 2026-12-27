@@ -56,8 +56,8 @@ stack = "Rust, no_std, Lock-Free IPC, колоночные структуры"
 description = "zero-cost архитектура пайплайнов без динамической диспетчеризации (Box<dyn>), выравнивание по кэш-линиям 64 байта и lock-free SPSC кольцевой транспорт."
 
 [[portfolio]]
-name = "GoldSrc.rs, GoldSrcHub & FlatFormats — игровой движок и бинарные форматы"
-url = "https://github.com/goldhub-rs"
+name = "GoldSrc.rs (Engine, Modding & Hub) & FlatFormats — игровой движок и бинарные форматы"
+url = "https://github.com/goldsrc-rs"
 stack = "Rust, Bevy ECS, Wasmtime, WGSL, BLAKE3, mmap"
 description = "clean-room движок HL1/CS 1.6 со 128 Гц физикой и hot-reload WASM-плагинами: 2.35 нс на кадр (0 B аллокаций по dhat), -40.8% LLVM IR, PVS-куллинг за 11.44 мкс и ускорение загрузки ресурсов в 13–66 раз."
 

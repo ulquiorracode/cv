@@ -30,7 +30,7 @@
 - **Stitch Ecosystem (SMA) — мономорфный U-Cycle фреймворк** — [код на GitHub](https://github.com/stitch-rs)
   - *Стек:* `Rust, no_std, Lock-Free IPC, колоночные структуры`
   - *Описание:* zero-cost архитектура пайплайнов без динамической диспетчеризации (`Box<dyn>`), выравнивание по кэш-линиям 64 байта и lock-free SPSC кольцевой транспорт.
-- **GoldSrc.rs, GoldSrcHub & FlatFormats — игровой движок и бинарные форматы** — [код на GitHub](https://github.com/goldhub-rs)
+- **GoldSrc.rs (Engine, Modding & Hub) & FlatFormats — игровой движок и бинарные форматы** — [код на GitHub](https://github.com/goldsrc-rs)
   - *Стек:* `Rust, Bevy ECS, Wasmtime, WGSL, BLAKE3, mmap`
   - *Описание:* clean-room движок HL1/CS 1.6 со 128 Гц физикой и hot-reload WASM-плагинами: 2.35 нс на кадр (0 B аллокаций по dhat), -40.8% LLVM IR, PVS-куллинг за 11.44 мкс и ускорение загрузки ресурсов в 13–66 раз.
 - **Системные Rust-крейты, Crash Analyzer и компилятор Cast** — [код на GitHub](https://github.com/ulquiorracode)
